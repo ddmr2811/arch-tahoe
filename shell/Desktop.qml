@@ -57,7 +57,7 @@ Scope {
             }
             AppMenus {
                 id: commands
-                visible: Theme.appMenus && rightRow.x > 520 && (!!Hyprland.activeToplevel || commands.openPopup !== null)
+                visible: Theme.appMenus && rightRow.x > 520 && ((!!ToplevelManager.activeToplevel && !!Hyprland.activeToplevel) || commands.openPopup !== null)
             }
         }
         Row {

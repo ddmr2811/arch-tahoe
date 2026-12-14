@@ -12,25 +12,12 @@ Item {
     property bool available: false
     property string device: ""
     property real level: 0
-    property real pending: -1
     implicitHeight: column.implicitHeight
 
     function request(value) {
         level = value;
-        pending = value;
-        if (!throttle.running) flush();
+        BrightnessWriter.request(device, value)
     }
-    Component.onDestruction: flush(true)
-
-    function flush(closing = false) {
-        if (pending < 0 || !device) return;
-        const percent = Math.max(1, Math.round(pending * 100));
-        pending = -1;
-        Quickshell.execDetached(["brightnessctl", "-q", "-d", device, "set", percent + "%"]);
-        if (!closing) throttle.restart();
-    }
-
-    Timer { id: throttle; interval: 50; onTriggered: root.flush() }
 
     Process {
         command: ["brightnessctl", "-m", "-c", "backlight", "info"]
