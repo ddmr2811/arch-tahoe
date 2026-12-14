@@ -15,8 +15,10 @@ import Quickshell.Widgets
 ShellRoot {
     id: root
 
-    readonly property int iconSize: 50
-    readonly property real zoom: 0.42        // cuánto crece el icono bajo el ratón
+    readonly property int iconSize: Theme.dockSize
+    // Opcionales en Theme: eco quita ampliación y sombras; refraction y genie activan los efectos.
+    readonly property bool eco: Theme.eco === true
+    readonly property real zoom: eco ? 0 : 0.42   // cuánto crece el icono bajo el ratón
     readonly property int zoomReach: 130     // a qué distancia deja de notarse
     readonly property int pad: 6
     readonly property int bottomGap: 6
@@ -146,7 +148,23 @@ ShellRoot {
         }
     }
 
+    // Centro del icono de la app en el Dock de esa pantalla, para el genie.
+    function dockIconCenter(screenName, appId) {
+        const dock = Array.prototype.find.call(docks.instances, d => d.screen?.name === screenName);
+        if (!dock) return null;
+        const entry = root.entryFor(appId);
+        return dock.iconCenter(entry ? entry.id : appId);
+    }
+
+    GenieMinimize {
+        enabled: Theme.genie === true
+        minimizedWs: root.minimizedWs
+        targetWidth: root.iconSize * 0.6
+        targetFor: root.dockIconCenter
+    }
+
     Variants {
+        id: docks
         model: Quickshell.screens
 
         PanelWindow {
@@ -154,7 +172,10 @@ ShellRoot {
             required property var modelData
             screen: modelData
 
-            anchors { bottom: true; left: true; right: true }
+            anchors { bottom: true }
+            // Limita la superficie a repintar. Reserva espacio para las cuatro miniaturas.
+            readonly property int screenWidth: screen?.width ?? 1920
+            implicitWidth: root.eco ? Math.min(screenWidth, Math.max(920, (root.iconSize + 4) * root.items.length + 300)) : screenWidth
             color: "transparent"
             implicitHeight: 288
             onVisibleChanged: if (!visible) tray.dismiss()
@@ -168,6 +189,21 @@ ShellRoot {
                 NumberAnimation { duration: 190; easing.type: Easing.InOutCubic }
             }
             exclusionMode: ExclusionMode.Normal
+            // Refracción opcional: muestrea una franja del fondo generado, capturada
+            // solo al cargar o repintarse. Con ventana a pantalla completa no hay fondo
+            // que refractar y queda el cristal normal.
+            readonly property bool refraction: Theme.refraction === true && !autoHide && backdrop.ready && glass.ready
+
+            function iconCenter(key) {
+                const left = (dock.screenWidth - dock.width) / 2;
+                const top = (dock.screen?.height ?? dock.height) - dock.height;
+                for (let i = 0; i < slots.count; ++i) {
+                    const slot = slots.itemAt(i);
+                    if (slot && slot.modelData.key === key)
+                        return Qt.point(left + row.x + slot.x + slot.width / 2, top + row.y + root.iconSize / 2);
+                }
+                return Qt.point(left + plate.x + plate.width / 2, top + plate.y + plate.height / 2);
+            }
             // Al revelarse, se superpone sin volver a encoger la ventana.
             exclusiveZone: autoHide ? 0 : dockHeight
             WlrLayershell.layer: WlrLayer.Top
@@ -231,8 +267,39 @@ ShellRoot {
                 onHoveredChanged: if (!hovered) tray.dismiss()
             }
 
+            Item {
+                id: backdrop
+                visible: false
+                width: dock.screen?.width ?? dock.width
+                height: Math.min(dock.screen?.height ?? dock.height, 200)
+                readonly property bool ready: wallpaper.status === Loader.Ready && wallpaper.item?.available !== false
+                onWidthChanged: strip.scheduleUpdate()
+                onHeightChanged: strip.scheduleUpdate()
+                Loader {
+                    id: wallpaper
+                    anchors.fill: parent
+                    active: Theme.refraction && Quickshell.env("TAHOE_WALLPAPER") !== "keep"
+                    sourceComponent: Wallpaper { fullHeight: dock.screen?.height ?? dock.height }
+                    onLoaded: strip.scheduleUpdate()
+                }
+                Connections {
+                    target: wallpaper.item
+                    ignoreUnknownSignals: true
+                    function onPainted() { strip.scheduleUpdate(); }
+                }
+            }
+            ShaderEffectSource {
+                id: strip
+                readonly property real depth: backdrop.height
+                visible: false
+                live: false
+                sourceItem: wallpaper.active ? backdrop : null
+                textureSize: Qt.size(Math.max(1, Math.ceil(backdrop.width / 2)), Math.max(1, Math.ceil(depth / 2)))
+            }
+
             // La sombra se retira con el Dock para dejar libre el borde inferior.
             RectangularShadow {
+                visible: !root.eco
                 anchors.fill: plate
                 radius: plate.radius
                 color: Theme.alpha(Theme.black, Theme.glassShadow * 0.8)
@@ -240,6 +307,16 @@ ShellRoot {
                 spread: -2
                 offset.y: 3
                 opacity: 1 - dock.slide / dock.dockHeight
+            }
+
+            GlassRefraction {
+                id: glass
+                anchors.fill: plate
+                visible: wallpaper.status === Loader.Ready && !dock.autoHide
+                source: wallpaper.status === Loader.Ready ? strip : null
+                sourceArea: Qt.rect(0, dock.height - strip.depth, dock.width, strip.depth)
+                radius: plate.radius
+                rim: Theme.isLight ? 0.07 : 0.04
             }
 
             // macOS 26 Tahoe: cristal más limpio, un hilo de contorno por fuera,
@@ -253,7 +330,9 @@ ShellRoot {
                 height: root.iconSize + root.pad * 2
                 radius: 22
                 // Sin texto encima, se ve más fondo. Alfa mínimo 0.54 para el desenfoque.
-                color: Theme.alpha(Theme.glassFill, Math.max(0.54, Theme.glassFill.a - 0.14))
+                color: dock.refraction
+                    ? Theme.alpha(Theme.glassFill, Theme.glassFill.a * 0.4)
+                    : Theme.alpha(Theme.glassFill, Math.max(0.54, Theme.glassFill.a - 0.14))
                 border.width: 1
                 border.color: Theme.alpha(Theme.black, Theme.isLight ? 0.14 : 0.42)
 
@@ -274,16 +353,17 @@ ShellRoot {
                     id: rimMask
                     anchors.fill: parent
                     anchors.margins: 1
-                    visible: false
-                    layer.enabled: true
+                    visible: root.eco
+                    layer.enabled: !root.eco
                     radius: plate.radius - 1
                     color: "transparent"
-                    border.width: 1.5
-                    border.color: Theme.white
+                    border.width: root.eco ? 1 : 1.5
+                    border.color: root.eco ? Theme.glassRim : Theme.white
                 }
                 Rectangle {
                     anchors.fill: rimMask
-                    layer.enabled: true
+                    visible: !root.eco
+                    layer.enabled: !root.eco
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: rimMask
@@ -307,6 +387,7 @@ ShellRoot {
                 spacing: 4
 
                 Repeater {
+                    id: slots
                     model: ScriptModel { values: root.items; objectProp: "key" }
 
                     Item {
@@ -320,7 +401,7 @@ ShellRoot {
                         // Distance from the pointer to this slot's centre, in
                         // the row's coordinates; drives the magnification.
                         readonly property real factor: {
-                            if (!hover.hovered || slot.separator) return 0;
+                            if (root.eco || !hover.hovered || slot.separator) return 0;
                             // Fija la ampliación al cruzar el hueco hacia una ventana.
                             const pointer = (tray.visible ? tray.center : hover.point.position.x) - row.x;
                             const distance = Math.abs(pointer - (slot.x + slot.width / 2));
@@ -374,7 +455,7 @@ ShellRoot {
                                 name: slot.modelData.entry?.icon || slot.modelData.key
                                 label: slot.name
                                 // Iconos con cuerpo: una sombra corta que también se retira con el Dock.
-                                layer.enabled: true
+                                layer.enabled: !root.eco
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
                                     shadowEnabled: true
@@ -412,9 +493,15 @@ ShellRoot {
                             }
                         }
 
-                        // Name label above the hovered icon.
+                        // Avoid repainting the entire layer for every crossed icon.
+                        Timer {
+                            id: labelDelay
+                            interval: 180
+                            onTriggered: slot.labelReady = true
+                        }
+                        property bool labelReady: false
                         Rectangle {
-                            visible: !slot.separator && area.containsMouse && !menu.visible && !tray.visible
+                            visible: !slot.separator && area.containsMouse && (!root.eco || slot.labelReady) && !menu.visible && !tray.visible
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: tile.top
                             anchors.bottomMargin: 10
@@ -443,10 +530,11 @@ ShellRoot {
                             enabled: !slot.separator
                             hoverEnabled: true
                             onEntered: {
+                                if (root.eco) labelDelay.restart()
                                 if (tray.key !== slot.modelData.key) tray.dismiss();
                                 if (slot.running && !tray.visible) dwell.restart();
                             }
-                            onExited: dwell.stop()
+                            onExited: { dwell.stop(); labelDelay.stop(); slot.labelReady = false }
                             onPressed: { dwell.stop(); tray.dismiss(); }
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             onClicked: mouse => {

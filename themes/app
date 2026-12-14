@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eu
+if (( $# < 2 )) || [[ $1 != MacDark && $1 != MacLight ]]; then
+    echo "Uso: $0 MacDark|MacLight programa [argumentos...]" >&2
+    exit 2
+fi
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+mode=$1
+shift
+if [[ ${1##*/} == kitty ]]; then
+    exec -- "$1" --config "$root/themes/$mode/kitty.conf" "${@:2}"
+fi
+export XDG_DATA_DIRS="$root:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export GTK_THEME="$mode"
+exec -- "$@"

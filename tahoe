@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
-umask 077
 source_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
 dest="${HOME:?}/.config/arch-tahoe"
+compile_effects() {
+    local compiler=${QSB:-/usr/lib/qt6/bin/qsb} shader
+    [[ -x "$compiler" ]] || return 1
+    shopt -s nullglob
+    local sources=("$1"/shell/shaders/*.{vert,frag})
+    (( ${#sources[@]} )) || return 1
+    for shader in "${sources[@]}"; do
+        "$compiler" --glsl "300 es,330" -o "$shader.qsb" "$shader" || return 1
+        [[ -s "$shader.qsb" ]] || return 1
+    done
+    touch "$1/.effects"
+}
+
 case "${1:-}" in
     dark|light)
+        umask 077
         if [[ -e "$dest" || -L "$dest" ]]; then
             echo "Ya existe $dest. Usa remove para conservar una copia antes de instalar." >&2
             exit 1
@@ -13,25 +26,35 @@ case "${1:-}" in
         stage=$(mktemp -d "$HOME/.config/.arch-tahoe.XXXXXXXX")
         trap 'rm -rf -- "$stage"' EXIT
         cp -R -- "$source_dir"/{shell,themes,windows.lua,tahoe,LICENSE} "$stage/"
+        chmod u+x -- "$stage/tahoe" "$stage/themes/app"
         if [[ $1 == dark ]]; then echo MacDark; else echo MacLight; fi > "$stage/mode"
+        if ! compile_effects "$stage"; then
+            echo "Efectos opcionales desactivados. Para habilitarlos instala qt6-shadertools antes de instalar el tema." >&2
+        fi
         echo arch-tahoe-v1 > "$stage/.installed"
         mv -nT -- "$stage" "$dest"
         [[ ! -e "$stage" ]]
         trap - EXIT
         echo "Instalado en $dest"
         ;;
-    run|remove)
+    run|app|remove)
         [[ ! -L "$dest" && -f "$dest/.installed" && $(<"$dest/.installed") == arch-tahoe-v1 ]] || {
             echo "No hay instalación propia en $dest" >&2
             exit 1
         }
+        if [[ $1 == app ]]; then
+            shift
+            exec bash "$dest/themes/app" "$(<"$dest/mode")" "$@"
+        fi
         if [[ $1 == run ]]; then
-            export TAHOE_MODE="$(<"$dest/mode")"
+            TAHOE_MODE=$(<"$dest/mode")
+            export TAHOE_MODE TAHOE_EFFECTS=0
+            if [[ -f "$dest/.effects" ]]; then export TAHOE_EFFECTS=1; fi
             exec qs --no-duplicate -p "$dest/shell"
         fi
         backup=$(mktemp -d "$HOME/.config/arch-tahoe.backup.XXXXXXXX")
         mv -T -- "$dest" "$backup/arch-tahoe"
         echo "Copia guardada en $backup/arch-tahoe"
         ;;
-    *) echo "Uso: $0 dark|light|run|remove" >&2; exit 2 ;;
+    *) echo "Uso: $0 dark|light|run|remove|app programa [argumentos...]" >&2; exit 2 ;;
 esac

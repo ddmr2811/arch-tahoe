@@ -22,29 +22,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Background
         mask: Region {}
-        Canvas {
-            anchors.fill: parent
-            onPaint: {
-                const c = getContext("2d");
-                const light = Theme.isLight;
-                const colors = light
-                    ? ["#c1eaff","#72bdfc","#5089ee","#b4d7ff","#8ce9e7","#307ddd","#31499a"]
-                    : ["#101930","#1a367e","#3d73de","#7bd8ff","#216faf","#183880","#070e2c"];
-                c.reset();
-                c.scale(width, height);
-                for (let i = 0; i < 6; ++i) {
-                    const y = i === 0 ? -1 : 0.19 + i * 0.115;
-                    const g = c.createLinearGradient(0, Math.max(0,y-0.18), 0.25, y+0.65);
-                    g.addColorStop(0, colors[i]);
-                    g.addColorStop(1, colors[i+1]);
-                    c.fillStyle = g;
-                    c.beginPath();
-                    c.moveTo(0,y);
-                    c.bezierCurveTo(0.39,y+0.38,0.64,y-0.56+i*0.06,1,y-0.19);
-                    c.lineTo(1,1); c.lineTo(0,1); c.closePath(); c.fill();
-                }
-            }
-        }
+        Wallpaper { anchors.fill: parent }
     }
 
     component LabelText: Text {
@@ -62,7 +40,7 @@ Scope {
         implicitHeight: 28
         exclusiveZone: 28
         WlrLayershell.namespace: "arch-tahoe-bar"
-        color: Theme.alpha(Theme.glassFill, Quickshell.env("TAHOE_WALLPAPER") === "keep" ? 0.76 : 0.12)
+        color: Theme.alpha(Theme.glassFill, Quickshell.env("TAHOE_WALLPAPER") === "keep" || Theme.dynamicWallpaper ? 0.76 : 0.12)
         Row {
             x: 16
             spacing: 15
@@ -74,8 +52,12 @@ Scope {
                 readonly property string app: ToplevelManager.activeToplevel?.appId ?? ""
                 text: app ? (DesktopEntries.heuristicLookup(app)?.name || app) : "Arch Linux"
                 font.weight: Font.Medium
-                width: Math.min(implicitWidth, Math.max(0, rightRow.x - 64))
+                width: Math.min(implicitWidth, Math.max(0, rightRow.x - 74 - (commands.visible ? commands.implicitWidth + 15 : 0)))
                 elide: Text.ElideRight
+            }
+            AppMenus {
+                id: commands
+                visible: Theme.appMenus && rightRow.x > 520 && ((!!ToplevelManager.activeToplevel && !!Hyprland.activeToplevel) || commands.openPopup !== null)
             }
         }
         Row {
@@ -116,6 +98,7 @@ Scope {
                 text: "\uf002"; font.family: Theme.symbols
                 MouseArea { anchors.fill: parent; onClicked: desktop.toggle() }
             }
+            ControlCenter {}
             LabelText { text: Qt.formatDateTime(clock.date, "ddd d MMM   HH:mm") }
         }
     }
@@ -152,7 +135,10 @@ Scope {
                 id: list
                 x: 16; y: 74; width: parent.width-32; height: parent.height-90
                 clip: true
-                model: DesktopEntries.applications.values.filter(e => e.name.toLowerCase().includes(search.text.toLowerCase())).sort((a,b) => a.name.localeCompare(b.name))
+                readonly property var apps: desktop.opened
+                    ? DesktopEntries.applications.values.slice().sort((a,b) => a.name.localeCompare(b.name)) : []
+                readonly property string query: search.text.toLowerCase().trim()
+                model: query ? apps.filter(e => e.name.toLowerCase().includes(query)) : apps
                 onModelChanged: currentIndex = 0
                 delegate: Rectangle {
                     required property var modelData

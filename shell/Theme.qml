@@ -1,8 +1,57 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Singleton {
+    id: theme
+    readonly property bool effectsAvailable: Quickshell.env("TAHOE_EFFECTS") === "1"
+    readonly property var defaults: ({ eco: true, refraction: false, genie: false,
+        appMenus: true, dynamicWallpaper: false, dockSize: 50 })
+    property var prefs: defaults
+    readonly property bool eco: prefs.eco
+    readonly property bool refraction: !eco && effectsAvailable && prefs.refraction
+    readonly property bool genie: !eco && effectsAvailable && prefs.genie
+    readonly property bool appMenus: prefs.appMenus
+    readonly property bool dynamicWallpaper: prefs.dynamicWallpaper
+    readonly property int dockSize: prefs.dockSize
+
+    function valid(key, value) {
+        if (key === "dockSize") return Number.isInteger(value) && value >= 40 && value <= 64
+        return typeof defaults[key] === "boolean" && typeof value === "boolean"
+    }
+    function setOption(key, value) {
+        if (!valid(key, value) || !settings.ready) return
+        const next = Object.assign({}, prefs)
+        next[key] = value
+        if ((key === "refraction" || key === "genie") && value) next.eco = false
+        if (key === "eco" && value) next.genie = next.refraction = false
+        prefs = next
+        save.restart()
+    }
+    Timer {
+        id: save
+        interval: 180
+        onTriggered: settings.setText(JSON.stringify(theme.prefs, null, 2) + "\n")
+    }
+    FileView {
+        id: settings
+        property bool ready: false
+        path: Quickshell.shellPath("preferences.json")
+        atomicWrites: true
+        blockWrites: true
+        onLoaded: {
+            try {
+                const data = JSON.parse(text())
+                const options = Object.assign({}, theme.defaults)
+                for (const key of Object.keys(theme.defaults))
+                    if (theme.valid(key, data[key])) options[key] = data[key]
+                theme.prefs = options
+                ready = true
+            } catch (e) { console.warn("Revisa preferences.json", e) }
+        }
+        onSaveFailed: error => console.warn("No se pudieron guardar los ajustes", error)
+    }
     readonly property bool isLight: Quickshell.env("TAHOE_MODE") === "MacLight"
     readonly property string fontSans: "Adwaita Sans"
     readonly property string symbols: "JetBrainsMono Nerd Font"

@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: MIT */
+window.background, .sidebar {
+  background-color: @tahoe_surface;
+  color: @tahoe_text;
+}
+headerbar, toolbar {
+  background-image: none;
+  background-color: mix(@tahoe_surface, @tahoe_raised, 0.55);
+  color: @tahoe_text;
+  border-bottom: 1px solid alpha(@tahoe_text, 0.12);
+  box-shadow: none;
+  padding: 5px 8px;
+}
+button, entry, popover > contents {
+  border-radius: 10px;
+}
+button:not(.flat):not(.destructive-action):not(.suggested-action):not(:disabled):not(:checked):not(:active) {
+  background-image: none;
+  background-color: @tahoe_raised;
+  color: @tahoe_text;
+  border-color: alpha(@tahoe_text, 0.15);
+  text-shadow: none;
+}
+button:not(.flat):not(.destructive-action):not(.suggested-action):not(:disabled):not(:checked):not(:active):hover {
+  background-color: mix(@tahoe_raised, @tahoe_text, 0.09);
+}
+entry:focus, entry.focus {
+  border-color: @tahoe_blue;
+  box-shadow: 0 0 0 2px alpha(@tahoe_blue, 0.35);
+}
+.sidebar row {
+  margin: 2px 6px;
+  padding: 5px;
+  border-radius: 8px;
+}
+.sidebar row:selected, selection, button.suggested-action:not(:disabled) {
+  background-image: none;
+  background-color: @tahoe_blue;
+  color: white;
+  text-shadow: none;
+}
+button.suggested-action:hover {
+  background-color: shade(@tahoe_blue, 1.1);
+}

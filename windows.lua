@@ -50,6 +50,12 @@ hl.layer_rule({
 hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0, border_size = 0, no_rounding = true })
 
 local MINIMIZE = [[hyprctl dispatch 'hl.dsp.window.move({ workspace = "special:minimized", follow = false })']]
+-- Sin sombreadores se usa directamente el dispatcher, sin arrancar un cliente IPC.
+local effects = io.open(root .. ".effects", "r")
+if effects then
+    effects:close()
+    MINIMIZE = [[qs -p "$HOME/.config/arch-tahoe/shell" ipc call genie minimize >/dev/null 2>&1 || ]] .. MINIMIZE
+end
 local MAXIMIZE = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']]
 local CLOSE = [[hyprctl dispatch 'hl.dsp.window.close()']]
 if hl.plugin and hl.plugin.hyprbars then

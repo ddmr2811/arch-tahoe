@@ -16,6 +16,8 @@ Necesitas una sesión funcional de Hyprland con configuración **Lua**. Probado 
 sudo pacman -S --needed quickshell adwaita-fonts ttf-jetbrains-mono-nerd adwaita-icon-theme
 ```
 
+Para habilitar los efectos ópticos instala también `qt6-shadertools` **antes** de instalar el escritorio. El instalador compila los sombreadores localmente. Si falta el compilador o la compilación falla, se conserva la variante sin efectos avanzados.
+
 Desde la carpeta del proyecto, elige `dark` o `light`. El instalador solo crea `~/.config/arch-tahoe` y rechaza sobrescribir una carpeta previa. Funciona sin permisos de administrador.
 
 ```bash
@@ -29,6 +31,14 @@ El segundo comando se queda en primer plano. Para salir pulsa Ctrl+C en esa term
 - Haz clic derecho en una aplicación con lanzador de escritorio para fijarla o quitarla del Dock. El clic central abre otra instancia si la aplicación lo permite. Los favoritos se guardan en `~/.config/arch-tahoe/shell/pinned.json`. Se omiten las aplicaciones sin instalar.
 - Pasa el ratón sobre una aplicación con varias ventanas para elegir una. Al maximizar, acerca el puntero al borde inferior central para recuperar el Dock.
 - Con una salida de sonido disponible, pulsa el altavoz para silenciar o usa la rueda para ajustar el volumen.
+
+## Personalización y rendimiento
+
+Abre el [centro de control](docs/controls.md) desde la parte derecha de la barra. El perfil inicial prioriza el ahorro. La refracción del Dock y la animación Genie se pueden activar por separado. El ahorro desactiva el zoom y las sombras del Dock. La refracción muestrea el fondo integrado y no incluye ventanas flotantes. Genie utiliza una copia temporal de la superficie de la aplicación en memoria, sin la cabecera de hyprbars. Los ajustes se guardan en `~/.config/arch-tahoe/shell/preferences.json`. [Cómo medir CPU, memoria y GPU](docs/performance.md).
+
+- **Fondo dinámico**. Elige entre el fondo de tu variante y cuatro paletas según el reloj local. Amanecer de 06:00 a 09:00, día hasta las 18:00, atardecer hasta las 21:00 y noche hasta las 06:00. No consulta la ubicación. Si usas `TAHOE_WALLPAPER=keep`, sigue mandando tu fondo.
+- **Menús de aplicación**. Archivo y Edición adaptan sus atajos al navegador, editor o terminal con foco. Ventana usa Hyprland. Son plantillas de atajos habituales y pueden variar según el programa. Se ocultan si no hay espacio.
+- **Aplicaciones**. Arranca un proceso con `bash tahoe app nombre-del-programa` para usar el estilo instalado en GTK 3, GTK 4 o Kitty. [Compatibilidad y ejemplos](docs/apps.md).
 
 ## Ventanas y arranque opcional
 
@@ -60,8 +70,8 @@ Las paletas de Kitty en `themes/MacDark` y `themes/MacLight` son opcionales. Pue
 
 ## Alcance y licencia
 
-Esta edición portátil cubre la apariencia del escritorio. La barra incluye bandeja, audio, reloj y buscador. No modifica atajos, monitores, pantalla de acceso ni configuración de aplicaciones. No incluye servicios personales, el centro de control completo ni recursos de Apple. No es un proyecto oficial de Apple ni de Arch Linux.
+Esta edición portátil cubre la apariencia del escritorio. La barra incluye bandeja, audio, reloj y buscador. No modifica atajos, monitores, pantalla de acceso ni configuración de aplicaciones. No incluye servicios personales ni recursos de Apple. No es un proyecto oficial de Apple ni de Arch Linux.
 
-Para comprobar el instalador sin abrir una sesión gráfica ejecuta `bash tests/install.sh`. Usa un directorio temporal y prueba ambos modos, conflictos, rutas con espacios, una copia fallida y la conservación de favoritos.
+Para comprobar el instalador, la integración de aplicaciones y las métricas sin abrir una sesión gráfica ejecuta `bash tests/check.sh` con Python 3.9 o posterior. Usa un directorio temporal y prueba ambos modos, conflictos, rutas con espacios, una copia fallida y la conservación de favoritos.
 
 Código bajo [licencia MIT](LICENSE). Las marcas, fuentes e iconos de terceros que aparecen en las capturas pertenecen a sus titulares.
