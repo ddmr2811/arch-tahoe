@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+source_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
+dest="${HOME:?}/.config/arch-tahoe"
+case "${1:-}" in
+    dark|light)
+        if [[ -e "$dest" || -L "$dest" ]]; then
+            echo "Ya existe $dest. Usa remove para conservar una copia antes de instalar." >&2
+            exit 1
+        fi
+        mkdir -p -- "$HOME/.config"
+        stage=$(mktemp -d "$HOME/.config/.arch-tahoe.XXXXXXXX")
+        trap 'rm -rf -- "$stage"' EXIT
+        cp -R -- "$source_dir"/{shell,themes,windows.lua,tahoe,LICENSE} "$stage/"
+        if [[ $1 == dark ]]; then echo MacDark; else echo MacLight; fi > "$stage/mode"
+        echo arch-tahoe-v1 > "$stage/.installed"
+        mv -nT -- "$stage" "$dest"
+        [[ ! -e "$stage" ]]
+        trap - EXIT
+        echo "Instalado en $dest"
+        ;;
+    run|remove)
+        [[ ! -L "$dest" && -f "$dest/.installed" && $(<"$dest/.installed") == arch-tahoe-v1 ]] || {
+            echo "No hay instalación propia en $dest" >&2
+            exit 1
+        }
+        if [[ $1 == run ]]; then
+            export TAHOE_MODE="$(<"$dest/mode")"
+            exec qs --no-duplicate -p "$dest/shell"
+        fi
+        backup=$(mktemp -d "$HOME/.config/arch-tahoe.backup.XXXXXXXX")
+        mv -T -- "$dest" "$backup/arch-tahoe"
+        echo "Copia guardada en $backup/arch-tahoe"
+        ;;
+    *) echo "Uso: $0 dark|light|run|remove" >&2; exit 2 ;;
+esac
