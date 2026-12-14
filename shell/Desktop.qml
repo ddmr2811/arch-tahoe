@@ -36,6 +36,7 @@ Scope {
     PanelWindow {
         id: bar
         screen: desktop.display
+        visible: Quickshell.env("TAHOE_BAR") !== "off"
         anchors { top: true; left: true; right: true }
         implicitHeight: 28
         exclusiveZone: 28
