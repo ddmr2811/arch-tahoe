@@ -5,6 +5,7 @@ import Quickshell.Wayland
 
 Row {
     id: menus
+    property var openPopup: null
     readonly property string app: ToplevelManager.activeToplevel?.appId?.toLowerCase() || ""
 
     // Build on open. The popup may acquire focus before the command runs.
@@ -60,7 +61,14 @@ Row {
                 text: button.modelData; color: Theme.text
                 font.family: Theme.fontSans; font.pixelSize: 14
             }
-            MacMenu { id: popup; anchor.item: button }
+            MacMenu {
+                id: popup
+                anchor.item: button
+                onVisibleChanged: {
+                    if (visible) menus.openPopup = popup
+                    else if (menus.openPopup === popup) menus.openPopup = null
+                }
+            }
             MouseArea {
                 id: mouse
                 anchors.fill: parent

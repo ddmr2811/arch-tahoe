@@ -20,12 +20,14 @@ Item {
         pending = value;
         if (!throttle.running) flush();
     }
-    function flush() {
+    Component.onDestruction: flush(true)
+
+    function flush(closing = false) {
         if (pending < 0 || !device) return;
         const percent = Math.max(1, Math.round(pending * 100));
         pending = -1;
         Quickshell.execDetached(["brightnessctl", "-q", "-d", device, "set", percent + "%"]);
-        throttle.restart();
+        if (!closing) throttle.restart();
     }
 
     Timer { id: throttle; interval: 50; onTriggered: root.flush() }

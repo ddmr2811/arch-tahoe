@@ -195,13 +195,14 @@ ShellRoot {
             readonly property bool refraction: Theme.refraction === true && !autoHide && backdrop.ready && glass.ready
 
             function iconCenter(key) {
+                const left = (dock.screenWidth - dock.width) / 2;
                 const top = (dock.screen?.height ?? dock.height) - dock.height;
                 for (let i = 0; i < slots.count; ++i) {
                     const slot = slots.itemAt(i);
                     if (slot && slot.modelData.key === key)
-                        return Qt.point(row.x + slot.x + slot.width / 2, top + row.y + root.iconSize / 2);
+                        return Qt.point(left + row.x + slot.x + slot.width / 2, top + row.y + root.iconSize / 2);
                 }
-                return Qt.point(plate.x + plate.width / 2, top + plate.y + plate.height / 2);
+                return Qt.point(left + plate.x + plate.width / 2, top + plate.y + plate.height / 2);
             }
             // Al revelarse, se superpone sin volver a encoger la ventana.
             exclusiveZone: autoHide ? 0 : dockHeight
