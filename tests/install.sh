@@ -22,7 +22,9 @@ chmod +x bin/cp
 if PATH="$temp/bin:$PATH" run dark; then exit 1; fi
 [[ ! -e "$dest" ]]
 for mode in dark light; do
-    run "$mode"
+    QSB=/nonexistent run "$mode"
+    [[ ! -e "$dest/.effects" ]]
+    [[ $(run app printenv GTK_THEME) == Mac${mode^} ]]
     [[ $(<"$dest/mode") == Mac${mode^} ]]
     diff -r "$src/shell" "$dest/shell"
     echo '["kitty"]' > "$dest/shell/pinned.json"
@@ -34,4 +36,9 @@ copies=("$HOME"/.config/arch-tahoe.backup.*/arch-tahoe/shell/pinned.json)
 [[ ${#copies[@]} == 2 ]]
 for f in "${copies[@]}"; do [[ $(<"$f") == '["kitty"]' ]]; done
 [[ $(<"$HOME/.config/hypr/hyprland.lua") == original ]]
+export QSB="$temp/bin/fail"
+printf '#!/bin/sh\nexit 1\n' > "$QSB"
+chmod +x "$QSB"
+run dark
+[[ ! -e "$dest/.effects" && -s "$dest/shell/shell.qml" ]]
 echo 'OK install'
