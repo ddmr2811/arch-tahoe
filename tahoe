@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-umask 077
 source_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
 dest="${HOME:?}/.config/arch-tahoe"
 compile_effects() {
@@ -18,6 +17,7 @@ compile_effects() {
 
 case "${1:-}" in
     dark|light)
+        umask 077
         if [[ -e "$dest" || -L "$dest" ]]; then
             echo "Ya existe $dest. Usa remove para conservar una copia antes de instalar." >&2
             exit 1
@@ -26,6 +26,7 @@ case "${1:-}" in
         stage=$(mktemp -d "$HOME/.config/.arch-tahoe.XXXXXXXX")
         trap 'rm -rf -- "$stage"' EXIT
         cp -R -- "$source_dir"/{shell,themes,windows.lua,tahoe,LICENSE} "$stage/"
+        chmod u+x -- "$stage/tahoe" "$stage/themes/app"
         if [[ $1 == dark ]]; then echo MacDark; else echo MacLight; fi > "$stage/mode"
         if ! compile_effects "$stage"; then
             echo "Efectos opcionales desactivados. Para habilitarlos instala qt6-shadertools antes de instalar el tema." >&2

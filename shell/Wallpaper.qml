@@ -2,6 +2,9 @@ import QtQuick
 import Quickshell
 
 Canvas {
+    // The Dock only allocates the bottom strip, using the same normalized waves.
+    property real fullHeight: height
+    onFullHeightChanged: requestPaint()
     SystemClock { id: clock; precision: SystemClock.Minutes }
     // Only repaint on a change of period, never on a frame timer.
     readonly property int period: {
@@ -20,7 +23,8 @@ Canvas {
             ? ["#c1eaff","#72bdfc","#5089ee","#b4d7ff","#8ce9e7","#307ddd","#31499a"]
             : ["#101930","#1a367e","#3d73de","#7bd8ff","#216faf","#183880","#070e2c"];
         c.reset();
-        c.scale(width, height);
+        c.translate(0, height - fullHeight);
+        c.scale(width, fullHeight);
         for (let i = 0; i < 6; ++i) {
             const y = i === 0 ? -1 : 0.19 + i * 0.115;
             const g = c.createLinearGradient(0, Math.max(0,y-0.18), 0.25, y+0.65);

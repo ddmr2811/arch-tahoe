@@ -8,7 +8,7 @@ import time
 
 def sample(pid):
     proc = Path("/proc") / str(pid)
-    stat = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+    stat = (proc / "stat").read_text(errors="replace").rsplit(")", 1)[1].split()
     cpu = (int(stat[11]) + int(stat[12])) / os.sysconf("SC_CLK_TCK")
     rss = int(stat[21]) * os.sysconf("SC_PAGE_SIZE") / 2**20
     counters = {}

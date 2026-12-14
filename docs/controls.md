@@ -1,5 +1,11 @@
 # Centro de control
 
+| MacDark | MacLight |
+| --- | --- |
+| ![Ajustes en oscuro](panel-dark.png) | ![Ajustes en claro](panel-light.png) |
+
+Estas capturas corresponden a una sesión sin servicios de hardware. Las demás secciones aparecen al detectar los dispositivos y programas disponibles.
+
 `shell/ControlCenter.qml` es un `Item` de 24×28 que va en la fila derecha de la barra superior (`ControlCenter { }` dentro de un `PanelWindow`). Tiene su propio botón y abre un popup de cristal anclado a ese botón.
 
 ## Secciones

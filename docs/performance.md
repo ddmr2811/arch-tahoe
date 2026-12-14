@@ -24,3 +24,16 @@ Los motores pueden trabajar a la vez. No sumes sus tiempos como si fueran un por
 2. Desplaza el puntero sobre los mismos iconos de izquierda a derecha durante toda la medición. Haz tres pasadas y compara la mediana.
 3. Repite con otro perfil. Cambia una opción cada vez. Para medir Genie, repite el mismo número de ciclos de minimizar y restaurar.
 4. Si el controlador no da contadores, registra esa limitación. Un valor ausente no equivale a cero.
+
+## Resultado de referencia
+
+En una sesión aislada de Hyprland 0.57.2 con Quickshell 0.3.2, a 2560 × 1440, ejecutamos primero la versión `bceed3e` y luego el perfil Ahorro. Se usaron los mismos iconos y tres recorridos de tres segundos con 180 movimientos por recorrido. El puntero recorrió una onda sinusoidal horizontal de 94 píxeles de amplitud, centrada en (1280, 1406), a un ciclo por segundo. La tabla recoge las medianas de esa ejecución.
+
+| Quickshell durante el movimiento | Publicada en bceed3e | Ahorro |
+| --- | ---: | ---: |
+| CPU de un núcleo | 5,00 % | 0,67 % |
+| Memoria residente | 269,5 MiB | 274,7 MiB |
+| Motor gráfico DRM | 5,16 ms/s | 10,26 ms/s |
+| Motor de cómputo DRM | 38,99 ms/s | 0,00 ms/s |
+
+El perfil Ahorro prescinde del zoom y de las sombras individuales, y retrasa la etiqueta hasta que el puntero permanece 180 ms sobre el icono. En esta prueba bajaron la CPU y la actividad de cómputo. El tiempo del motor gráfico aumentó y la memoria residente varió entre ejecuciones. Son mediciones del proceso de la barra y el Dock en una sola máquina. El rendimiento de juegos, la autonomía y la latencia de entrada quedan fuera de esta prueba.

@@ -172,7 +172,10 @@ ShellRoot {
             required property var modelData
             screen: modelData
 
-            anchors { bottom: true; left: true; right: true }
+            anchors { bottom: true }
+            // Limita la superficie a repintar. Reserva espacio para las cuatro miniaturas.
+            readonly property int screenWidth: screen?.width ?? 1920
+            implicitWidth: root.eco ? Math.min(screenWidth, Math.max(920, (root.iconSize + 4) * root.items.length + 300)) : screenWidth
             color: "transparent"
             implicitHeight: 288
             onVisibleChanged: if (!visible) tray.dismiss()
@@ -267,8 +270,7 @@ ShellRoot {
                 id: backdrop
                 visible: false
                 width: dock.screen?.width ?? dock.width
-                height: dock.screen?.height ?? dock.height
-                // Wallpaper.qml lo aporta el fondo generado; available: false lo desactiva.
+                height: Math.min(dock.screen?.height ?? dock.height, 200)
                 readonly property bool ready: wallpaper.status === Loader.Ready && wallpaper.item?.available !== false
                 onWidthChanged: strip.scheduleUpdate()
                 onHeightChanged: strip.scheduleUpdate()
@@ -276,7 +278,7 @@ ShellRoot {
                     id: wallpaper
                     anchors.fill: parent
                     active: Theme.refraction && Quickshell.env("TAHOE_WALLPAPER") !== "keep"
-                    source: Qt.resolvedUrl("Wallpaper.qml")
+                    sourceComponent: Wallpaper { fullHeight: dock.screen?.height ?? dock.height }
                     onLoaded: strip.scheduleUpdate()
                 }
                 Connections {
@@ -287,11 +289,10 @@ ShellRoot {
             }
             ShaderEffectSource {
                 id: strip
-                readonly property real depth: Math.min(backdrop.height, 200)
+                readonly property real depth: backdrop.height
                 visible: false
                 live: false
-                sourceItem: backdrop
-                sourceRect: Qt.rect(0, backdrop.height - depth, backdrop.width, depth)
+                sourceItem: wallpaper.active ? backdrop : null
                 textureSize: Qt.size(Math.max(1, Math.ceil(backdrop.width / 2)), Math.max(1, Math.ceil(depth / 2)))
             }
 
@@ -351,16 +352,17 @@ ShellRoot {
                     id: rimMask
                     anchors.fill: parent
                     anchors.margins: 1
-                    visible: false
-                    layer.enabled: true
+                    visible: root.eco
+                    layer.enabled: !root.eco
                     radius: plate.radius - 1
                     color: "transparent"
-                    border.width: 1.5
-                    border.color: Theme.white
+                    border.width: root.eco ? 1 : 1.5
+                    border.color: root.eco ? Theme.glassRim : Theme.white
                 }
                 Rectangle {
                     anchors.fill: rimMask
-                    layer.enabled: true
+                    visible: !root.eco
+                    layer.enabled: !root.eco
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: rimMask
@@ -490,9 +492,15 @@ ShellRoot {
                             }
                         }
 
-                        // Name label above the hovered icon.
+                        // Avoid repainting the entire layer for every crossed icon.
+                        Timer {
+                            id: labelDelay
+                            interval: 180
+                            onTriggered: slot.labelReady = true
+                        }
+                        property bool labelReady: false
                         Rectangle {
-                            visible: !slot.separator && area.containsMouse && !menu.visible && !tray.visible
+                            visible: !slot.separator && area.containsMouse && (!root.eco || slot.labelReady) && !menu.visible && !tray.visible
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: tile.top
                             anchors.bottomMargin: 10
@@ -521,10 +529,11 @@ ShellRoot {
                             enabled: !slot.separator
                             hoverEnabled: true
                             onEntered: {
+                                if (root.eco) labelDelay.restart()
                                 if (tray.key !== slot.modelData.key) tray.dismiss();
                                 if (slot.running && !tray.visible) dwell.restart();
                             }
-                            onExited: dwell.stop()
+                            onExited: { dwell.stop(); labelDelay.stop(); slot.labelReady = false }
                             onPressed: { dwell.stop(); tray.dismiss(); }
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             onClicked: mouse => {
