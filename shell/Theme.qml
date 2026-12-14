@@ -40,6 +40,8 @@ Singleton {
         path: Quickshell.shellPath("preferences.json")
         atomicWrites: true
         blockWrites: true
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const data = JSON.parse(text())

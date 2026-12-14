@@ -39,6 +39,7 @@ Abre el [centro de control](docs/controls.md) desde la parte derecha de la barra
 - **Fondo dinámico**. Elige entre el fondo de tu variante y cuatro paletas según el reloj local. Amanecer de 06:00 a 09:00, día hasta las 18:00, atardecer hasta las 21:00 y noche hasta las 06:00. No consulta la ubicación. Si usas `TAHOE_WALLPAPER=keep`, sigue mandando tu fondo.
 - **Menús de aplicación**. Archivo y Edición adaptan sus atajos al navegador, editor o terminal con foco. Ventana usa Hyprland. Son plantillas de atajos habituales y pueden variar según el programa. Se ocultan si no hay espacio.
 - **Aplicaciones**. Arranca un proceso con `bash tahoe app nombre-del-programa` para usar el estilo instalado en GTK 3, GTK 4 o Kitty. [Compatibilidad y ejemplos](docs/apps.md).
+- **Módulos opcionales y uso por partes**. Puedes ejecutar solo el Dock y efectos junto a tu propia barra (`TAHOE_BAR=off bash tahoe run`) o añadir paneles propios como monitor de servidores/VPS, gasto de IA, modelos locales, proyectos o calendario. [Guía para humanos y agentes de IA](docs/extensions.md).
 
 ## Ventanas y arranque opcional
 
